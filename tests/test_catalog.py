@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from datally.catalog import Catalog, _config_path, _default_root
+from datally.catalog import Catalog, _config_path, _default_root, _read_config
 from platformdirs import user_config_path, user_data_path
 
 
@@ -11,6 +11,24 @@ def test_config_path_shape() -> None:
 	expected = Path(user_config_path("datally")) / "config.toml"
 	assert cp == expected
 	assert cp.name == "config.toml"
+
+
+def test_read_config_missing_returns_defaults(tmp_path) -> None:
+	cfg = _read_config(config_path=tmp_path / "config.toml")
+	assert cfg.default_catalog == "default"
+	assert cfg.search_paths == []
+
+
+def test_read_config_parses_values(tmp_path) -> None:
+	config_file = tmp_path / "config.toml"
+	config_file.write_text(
+		'default_catalog = "work"\nsearch_paths = ["~/datally", "/mnt/data"]\n',
+		encoding="utf-8",
+	)
+	cfg = _read_config(config_path=config_file)
+	assert cfg.default_catalog == "work"
+	assert cfg.search_paths[0] == Path("~/datally").expanduser()
+	assert cfg.search_paths[1] == Path("/mnt/data")
 
 
 def test_default_root_path_shape() -> None:
