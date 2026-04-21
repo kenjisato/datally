@@ -49,6 +49,8 @@ If lint is configured:
 uv run ruff check .
 ```
 
+During iterative development, run Ruff periodically (not only at the end) to catch issues early.
+
 ---
 
 ## Git Safety
