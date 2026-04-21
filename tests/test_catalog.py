@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
 
 import pytest
 
-from datally.catalog import Catalog, _config_path, _default_root, _list_catalogs, _read_config
+from datally.catalog import Catalog, _Config, _config_path, _default_root, _list_catalogs, _read_config
 from platformdirs import user_config_path, user_data_path
 
 
@@ -39,12 +40,31 @@ def test_default_root_path_shape() -> None:
 	assert root == expected
 
 
-def test_catalog_init_resolves_default_and_explicit_path() -> None:
-	default_catalog = Catalog()
-	assert default_catalog.path == _default_root()
-
+def test_catalog_init_resolves_explicit_path() -> None:
 	explicit_catalog = Catalog(path="~/my-catalog")
 	assert explicit_catalog.path == Path("~/my-catalog").expanduser()
+
+
+def test_catalog_init_resolves_default_from_config(tmp_path, monkeypatch) -> None:
+	module = importlib.import_module("datally.catalog")
+	root_a = tmp_path / "root-a"
+	root_b = tmp_path / "root-b"
+	original_mkdir = Path.mkdir
+
+	# Simulate first root not writable and second root writable.
+	def fake_read_config() -> _Config:
+		return _Config(default_catalog="work", search_paths=[root_a, root_b])
+
+	def fake_mkdir(self: Path, *args, **kwargs) -> None:
+		if self == root_a:
+			raise OSError("read-only")
+		original_mkdir(self, *args, **kwargs)
+
+	monkeypatch.setattr(module, "_read_config", fake_read_config)
+	monkeypatch.setattr(Path, "mkdir", fake_mkdir)
+
+	default_catalog = Catalog()
+	assert default_catalog.path == root_b / "work"
 
 
 def test_list_catalogs_finds_catalogs(tmp_path) -> None:

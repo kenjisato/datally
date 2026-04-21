@@ -62,7 +62,25 @@ class Catalog:
 	"""Minimal catalog shell; behavior will be added incrementally."""
 
 	def __init__(self, path: str | Path | None = None) -> None:
-		self.path = Path(path).expanduser() if path else _default_root()
+		if path is not None:
+			self.path = Path(path).expanduser()
+			return
+
+		cfg = _read_config()
+		roots = cfg.search_paths or [_default_root()]
+		selected_root = roots[0]
+		for root in roots:
+			try:
+				root.mkdir(parents=True, exist_ok=True)
+				probe = root / ".datally-write-check"
+				probe.touch(exist_ok=False)
+				probe.unlink()
+				selected_root = root
+				break
+			except OSError:
+				continue
+
+		self.path = selected_root / cfg.default_catalog
 
 
 def catalog(path: str | Path | None = None) -> Catalog:
