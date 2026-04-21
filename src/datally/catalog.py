@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import tomllib
 import warnings
 from dataclasses import dataclass, field
@@ -81,6 +82,12 @@ class Catalog:
 				continue
 
 		self.path = selected_root / cfg.default_catalog
+
+	def _connect(self) -> sqlite3.Connection:
+		self.path.mkdir(parents=True, exist_ok=True)
+		conn = sqlite3.connect(self.path / "catalog.db")
+		conn.row_factory = sqlite3.Row
+		return conn
 
 
 def catalog(path: str | Path | None = None) -> Catalog:

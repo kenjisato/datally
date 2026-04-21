@@ -67,6 +67,14 @@ def test_catalog_init_resolves_default_from_config(tmp_path, monkeypatch) -> Non
 	assert default_catalog.path == root_b / "work"
 
 
+def test_catalog_connect_opens_sqlite_with_row_access(tmp_path) -> None:
+	c = Catalog(path=tmp_path / "catalog")
+	with c._connect() as conn:
+		row = conn.execute("SELECT 1 AS n").fetchone()
+	assert row is not None
+	assert row["n"] == 1
+
+
 def test_list_catalogs_finds_catalogs(tmp_path) -> None:
 	root = tmp_path / "datally"
 	(root / "default").mkdir(parents=True)
