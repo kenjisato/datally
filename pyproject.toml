@@ -7,10 +7,20 @@ authors = [
     { name = "Kenji Sato", email = "mail@kenjisato.jp" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "platformdirs>=4.9.6",
+    "rich>=14.0.0",
+    "typer>=0.16.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "ruff>=0.15.11",
+]
 
 [project.scripts]
-datally = "datally:main"
+datally = "datally.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.11.7,<0.12.0"]
