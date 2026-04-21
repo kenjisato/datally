@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tomllib
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -27,6 +28,30 @@ def _read_config(config_path: Path | None = None) -> _Config:
 		default_catalog=data.get("default_catalog", "default"),
 		search_paths=[Path(p).expanduser() for p in data.get("search_paths", [])],
 	)
+
+
+@dataclass(frozen=True)
+class _CatalogEntry:
+	name: str
+	path: Path
+	root: Path
+
+
+def _list_catalogs(roots: list[Path]) -> list[_CatalogEntry]:
+	"""Scan each root one level deep for directories containing catalog.db."""
+	entries: list[_CatalogEntry] = []
+	for root in roots:
+		try:
+			children = list(root.iterdir())
+		except OSError:
+			warnings.warn(f"datally: cannot read search path {root}", stacklevel=2)
+			continue
+		for child in sorted(children):
+			if not child.is_dir() or child.is_symlink():
+				continue
+			if (child / "catalog.db").exists():
+				entries.append(_CatalogEntry(name=child.name, path=child, root=root))
+	return entries
 
 
 def _default_root() -> Path:
