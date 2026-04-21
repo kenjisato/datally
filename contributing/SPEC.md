@@ -380,7 +380,7 @@ cat = datally.catalog()
 Optional explicit path:
 
 ```python
-cat = datally.catalog(path=".datally/catalog.db")
+cat = datally.catalog(path=".datally/main")
 ```
 
 ---
@@ -486,19 +486,30 @@ Examples:
 ## Project catalog (future option)
 
 ```text
-.datally/catalog.db
+.datally/
+  main/
+    catalog.db
+    e-Stat/
+      estat-population/
+  testing/
+    catalog.db
+    e-Stat/
+      test-dataset/
 ```
 
 ---
 
-## Research library
+## Catalog contents
 
-Fixed datasets are copied or moved into a research library.
+Each catalog is a self-contained directory.
+
+Fixed datasets are copied or moved under that catalog.
 
 Example layout:
 
 ```text
-ResearchData/
+.datally/main/
+  catalog.db
   e-Stat/
     estat-population/
       data/
