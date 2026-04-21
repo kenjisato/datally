@@ -468,26 +468,41 @@ Flexible metadata may be stored in JSON fields.
 
 ---
 
-## Global catalog
+## Config file
 
-Default local catalog:
+User-level configuration lives at the platform config directory:
 
-platform-dependent user data directory.
+* macOS/Linux: `~/.config/datally/config.toml`
+* Windows: user config directory equivalent via platformdirs
 
-Examples:
+Example config:
 
-* macOS/Linux:
-  `~/.local/share/datally/`
-* Windows:
-  user application data directory
+```toml
+default_catalog = "default"
+
+search_paths = [
+    "~/.local/share/datally",
+    "/Volumes/team-drive/datally",
+]
+```
+
+`search_paths` is an ordered list of catalog root directories.
+The first writable path is used when creating a new catalog.
 
 ---
 
-## Project catalog (future option)
+## Catalog roots and named catalogs
+
+Each entry in `search_paths` is a root that may contain one or more named catalogs.
+A catalog is any subdirectory that contains a `catalog.db` file.
+
+Default catalog name is `default`.
+
+Example layout across two roots:
 
 ```text
-.datally/
-  main/
+~/.local/share/datally/
+  default/
     catalog.db
     e-Stat/
       estat-population/
@@ -495,7 +510,27 @@ Examples:
     catalog.db
     e-Stat/
       test-dataset/
+
+/Volumes/team-drive/datally/
+  shared/
+    catalog.db
+    e-Stat/
+      shared-dataset/
 ```
+
+---
+
+## Catalog discovery
+
+A catalog listing command scans all configured `search_paths`.
+
+Discovery rules:
+
+* A catalog is a directory containing `catalog.db` one level below a root.
+* Only one level of subdirectory is scanned (no recursive descent).
+* Missing or unreadable paths are skipped with a warning.
+* Symlinks are not followed to avoid loops.
+* If the same catalog name appears in multiple roots, both are shown with their full path.
 
 ---
 
@@ -503,12 +538,12 @@ Examples:
 
 Each catalog is a self-contained directory.
 
-Fixed datasets are copied or moved under that catalog.
+Fixed datasets are copied or moved under that catalog, organized by provider and slug.
 
 Example layout:
 
 ```text
-.datally/main/
+~/.local/share/datally/default/
   catalog.db
   e-Stat/
     estat-population/

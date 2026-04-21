@@ -23,13 +23,36 @@ This plan is intended to be portable across sessions and agents.
 ### Step 2: Root path helper
 
 - Implement _default_root() only.
+- Returns first writable search path / default catalog name.
 - Add one focused test for returned path behavior.
+
+### Step 2b: Config file location helper
+
+- Implement _config_path() only using platformdirs user_config_path.
+- Add one test for config file path shape.
+
+### Step 2c: Config reader
+
+- Implement _read_config() only.
+- Reads search_paths and default_catalog from config.toml if it exists.
+- Returns safe defaults when config is absent.
+- Add tests for missing config and present config cases.
+
+### Step 2d: Catalog discovery helper
+
+- Implement _list_catalogs(roots) only.
+- Scans one level under each root for directories containing catalog.db.
+- Skips missing/unreadable paths with a warning.
+- Does not follow symlinks.
+- Returns list of (catalog_name, catalog_path, root_path).
+- Add tests covering: normal discovery, missing root, duplicate names across roots.
 
 ### Step 3: Catalog initialization
 
 - Implement Catalog.__init__ only.
-- Ensure catalog directory setup is explicit and readable.
-- Add one test for directory and catalog.db path setup.
+- Resolve path from explicit argument, or config default_catalog under first writable search root.
+- Ensure self.path is always a concrete Path.
+- Add one test for explicit path and one for default resolution.
 
 ### Step 4: SQLite connection helper
 
