@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from datally.catalog import Catalog, _Config, _config_path, _default_root, _list_catalogs, _read_config
+from datally.catalog import Catalog, _Config, _config_path, _default_root, _detect_format, _list_catalogs, _read_config
 from platformdirs import user_config_path, user_data_path
 
 
@@ -118,6 +118,22 @@ def test_list_catalogs_skips_symlinks(tmp_path) -> None:
 
 	entries = _list_catalogs([root])
 	assert entries == []
+
+
+@pytest.mark.parametrize(
+    "filename, expected",
+    [
+        ("data.csv", "csv"),
+        ("data.CSV", "csv"),
+        ("data.Xlsx", "xlsx"),
+        ("archive.tsv", "tsv"),
+        ("stata.dta", "dta"),
+        ("report.pdf", None),
+        ("noext", None),
+    ],
+)
+def test_detect_format(filename: str, expected: str | None) -> None:
+    assert _detect_format(filename) == expected
 
 
 def test_list_catalogs_duplicate_names_across_roots(tmp_path) -> None:

@@ -124,6 +124,15 @@ class Catalog:
 			)
 
 
+_SUPPORTED_FORMATS = {"csv", "tsv", "xlsx", "xls", "xlsb", "dta"}
+
+
+def _detect_format(filename: str | Path) -> str | None:
+    """Return a normalised format string based on the file extension, or None."""
+    suffix = Path(filename).suffix.lower().lstrip(".")
+    return suffix if suffix in _SUPPORTED_FORMATS else None
+
+
 def catalog(path: str | Path | None = None) -> Catalog:
 	"""Return a catalog instance for the given path."""
 	return Catalog(path=path)
