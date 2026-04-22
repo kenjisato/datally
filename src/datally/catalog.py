@@ -89,6 +89,40 @@ class Catalog:
 		conn.row_factory = sqlite3.Row
 		return conn
 
+	def _init_db(self) -> None:
+		with self._connect() as conn:
+			conn.execute("PRAGMA foreign_keys = ON")
+			conn.executescript(
+				"""
+				CREATE TABLE IF NOT EXISTS datasets (
+					id INTEGER PRIMARY KEY,
+					slug TEXT,
+					status TEXT NOT NULL,
+					title TEXT,
+					provider TEXT,
+					source_url TEXT,
+					license_name TEXT,
+					local_path TEXT,
+					checksum TEXT,
+					format TEXT,
+					created_at TEXT,
+					fixed_at TEXT
+				);
+
+				CREATE TABLE IF NOT EXISTS attachments (
+					id INTEGER PRIMARY KEY,
+					dataset_id INTEGER NOT NULL,
+					path TEXT NOT NULL,
+					kind TEXT,
+					title TEXT,
+					mime_type TEXT,
+					checksum TEXT,
+					notes TEXT,
+					FOREIGN KEY(dataset_id) REFERENCES datasets(id)
+				);
+				"""
+			)
+
 
 def catalog(path: str | Path | None = None) -> Catalog:
 	"""Return a catalog instance for the given path."""

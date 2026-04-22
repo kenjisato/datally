@@ -75,6 +75,17 @@ def test_catalog_connect_opens_sqlite_with_row_access(tmp_path) -> None:
 	assert row["n"] == 1
 
 
+def test_catalog_init_db_creates_required_tables(tmp_path) -> None:
+	c = Catalog(path=tmp_path / "catalog")
+	c._init_db()
+	with c._connect() as conn:
+		rows = conn.execute(
+			"SELECT name FROM sqlite_master WHERE type='table' AND name IN ('datasets', 'attachments')"
+		).fetchall()
+	names = {row["name"] for row in rows}
+	assert names == {"datasets", "attachments"}
+
+
 def test_list_catalogs_finds_catalogs(tmp_path) -> None:
 	root = tmp_path / "datally"
 	(root / "default").mkdir(parents=True)
