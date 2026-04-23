@@ -153,6 +153,25 @@ def test_attach_creates_record(tmp_path) -> None:
     assert row["created_at"] is not None
 
 
+def test_inspect_returns_metadata(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    info = cat.inspect(row_id)
+    assert info["id"] == row_id
+    assert info["status"] == "attached"
+    assert info["format"] == "csv"
+
+
+def test_inspect_raises_for_unknown_id(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    cat._init_db()
+    with pytest.raises(KeyError):
+        cat.inspect(999)
+
+
 def test_attach_raises_for_missing_file(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     with pytest.raises(FileNotFoundError):

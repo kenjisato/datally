@@ -147,6 +147,16 @@ class Catalog:
 			)
 			return cur.lastrowid  # type: ignore[return-value]
 
+	def inspect(self, dataset_id: int) -> dict:
+		"""Return metadata for a dataset."""
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT * FROM datasets WHERE id = ?", (dataset_id,)
+			).fetchone()
+		if row is None:
+			raise KeyError(f"No dataset with id {dataset_id}")
+		return dict(row)
+
 
 def _file_checksum(path: Path) -> str:
 	"""Return the SHA-256 hex digest of a file."""
