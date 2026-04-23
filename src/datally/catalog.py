@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import tomllib
 import warnings
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from platformdirs import user_config_path, user_data_path
@@ -122,6 +124,37 @@ class Catalog:
 				);
 				"""
 			)
+
+
+	def attach(self, filepath: str | Path) -> int:
+		"""Attach a file to the catalog and return the new dataset id."""
+		p = Path(filepath).expanduser().resolve()
+		if not p.is_file():
+			raise FileNotFoundError(f"No such file: {p}")
+
+		self._init_db()
+		fmt = _detect_format(p)
+		cksum = _file_checksum(p)
+		now = datetime.now(timezone.utc).isoformat()
+
+		with self._connect() as conn:
+			cur = conn.execute(
+				"""
+				INSERT INTO datasets (status, local_path, checksum, format, created_at)
+				VALUES (?, ?, ?, ?, ?)
+				""",
+				("attached", str(p), cksum, fmt, now),
+			)
+			return cur.lastrowid  # type: ignore[return-value]
+
+
+def _file_checksum(path: Path) -> str:
+	"""Return the SHA-256 hex digest of a file."""
+	h = hashlib.sha256()
+	with path.open("rb") as f:
+		for chunk in iter(lambda: f.read(8192), b""):
+			h.update(chunk)
+	return h.hexdigest()
 
 
 _SUPPORTED_FORMATS = {"csv", "tsv", "xlsx", "xls", "xlsb", "dta"}

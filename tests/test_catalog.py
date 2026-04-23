@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from datally.catalog import Catalog, _Config, _config_path, _default_root, _detect_format, _list_catalogs, _read_config
+from datally.catalog import Catalog, _Config, _config_path, _default_root, _detect_format, _file_checksum, _list_catalogs, _read_config
 from platformdirs import user_config_path, user_data_path
 
 
@@ -134,6 +134,29 @@ def test_list_catalogs_skips_symlinks(tmp_path) -> None:
 )
 def test_detect_format(filename: str, expected: str | None) -> None:
     assert _detect_format(filename) == expected
+
+
+def test_attach_creates_record(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+
+    row_id = cat.attach(data_file)
+    assert isinstance(row_id, int)
+
+    with cat._connect() as conn:
+        row = conn.execute("SELECT * FROM datasets WHERE id = ?", (row_id,)).fetchone()
+    assert row["status"] == "attached"
+    assert row["format"] == "csv"
+    assert row["checksum"] == _file_checksum(data_file)
+    assert row["local_path"] == str(data_file.resolve())
+    assert row["created_at"] is not None
+
+
+def test_attach_raises_for_missing_file(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    with pytest.raises(FileNotFoundError):
+        cat.attach(tmp_path / "nope.csv")
 
 
 def test_list_catalogs_duplicate_names_across_roots(tmp_path) -> None:
