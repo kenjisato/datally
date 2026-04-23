@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import csv
 import hashlib
+import json
 import sqlite3
 import tomllib
 import warnings
@@ -108,7 +110,8 @@ class Catalog:
 					checksum TEXT,
 					format TEXT,
 					created_at TEXT,
-					fixed_at TEXT
+					fixed_at TEXT,
+					preview_json TEXT
 				);
 
 				CREATE TABLE IF NOT EXISTS attachments (
@@ -136,14 +139,15 @@ class Catalog:
 		fmt = _detect_format(p)
 		cksum = _file_checksum(p)
 		now = datetime.now(timezone.utc).isoformat()
+		preview_json = _compute_preview(p, fmt)
 
 		with self._connect() as conn:
 			cur = conn.execute(
 				"""
-				INSERT INTO datasets (status, local_path, checksum, format, created_at)
-				VALUES (?, ?, ?, ?, ?)
+				INSERT INTO datasets (status, local_path, checksum, format, created_at, preview_json)
+				VALUES (?, ?, ?, ?, ?, ?)
 				""",
-				("attached", str(p), cksum, fmt, now),
+				("attached", str(p), cksum, fmt, now, preview_json),
 			)
 			return cur.lastrowid  # type: ignore[return-value]
 
@@ -156,6 +160,41 @@ class Catalog:
 		if row is None:
 			raise KeyError(f"No dataset with id {dataset_id}")
 		return dict(row)
+
+
+	def preview(self, dataset_id: int, *, max_rows: int = 20) -> dict | None:
+		"""Return the stored preview for a dataset, or None if unavailable."""
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT preview_json FROM datasets WHERE id = ?", (dataset_id,)
+			).fetchone()
+		if row is None:
+			raise KeyError(f"No dataset with id {dataset_id}")
+		if row["preview_json"] is None:
+			return None
+		preview = json.loads(row["preview_json"])
+		return {
+			"columns": preview["columns"],
+			"rows": preview["rows"][:max_rows],
+		}
+
+
+def _compute_preview(path: Path, fmt: str | None, max_rows: int = 20) -> str | None:
+	"""Read the first rows of a file and return a JSON string, or None."""
+	if fmt not in ("csv", "tsv"):
+		return None
+	delimiter = "\t" if fmt == "tsv" else ","
+	with path.open(newline="", encoding="utf-8") as f:
+		reader = csv.reader(f, delimiter=delimiter)
+		header = next(reader, None)
+		if header is None:
+			return None
+		rows = []
+		for row in reader:
+			rows.append(row)
+			if len(rows) >= max_rows:
+				break
+	return json.dumps({"columns": header, "rows": rows})
 
 
 def _file_checksum(path: Path) -> str:

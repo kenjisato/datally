@@ -165,6 +165,39 @@ def test_inspect_returns_metadata(tmp_path) -> None:
     assert info["format"] == "csv"
 
 
+def test_preview_returns_stored_rows(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b,c\n1,2,3\n4,5,6\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    result = cat.preview(row_id)
+    assert result is not None
+    assert result["columns"] == ["a", "b", "c"]
+    assert result["rows"] == [["1", "2", "3"], ["4", "5", "6"]]
+
+
+def test_preview_respects_max_rows(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "big.csv"
+    lines = ["x"] + [str(i) for i in range(50)]
+    data_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    result = cat.preview(row_id, max_rows=5)
+    assert result is not None
+    assert len(result["rows"]) == 5
+
+
+def test_preview_returns_none_for_unsupported_format(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "data.xlsx"
+    data_file.write_bytes(b"\x00")  # dummy binary
+    row_id = cat.attach(data_file)
+
+    assert cat.preview(row_id) is None
+
+
 def test_inspect_raises_for_unknown_id(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     cat._init_db()
