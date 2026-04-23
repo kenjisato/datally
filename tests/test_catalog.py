@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from datally.catalog import Catalog, _Config, _config_path, _default_root, _detect_format, _file_checksum, _list_catalogs, _read_config
+from datally.catalog import Catalog, _Config, _config_path, _default_root, _detect_format, _file_checksum, _list_catalogs, _read_config, _validate_slug
 from platformdirs import user_config_path, user_data_path
 
 
@@ -134,6 +134,29 @@ def test_list_catalogs_skips_symlinks(tmp_path) -> None:
 )
 def test_detect_format(filename: str, expected: str | None) -> None:
     assert _detect_format(filename) == expected
+
+
+@pytest.mark.parametrize(
+    "slug, valid",
+    [
+        ("estat-population", True),
+        ("labor-force-survey-2024", True),
+        ("simple", True),
+        ("a1-b2", True),
+        ("UPPER", False),
+        ("has_underscore", False),
+        ("trailing-", False),
+        ("-leading", False),
+        ("", False),
+        ("has space", False),
+    ],
+)
+def test_validate_slug(slug: str, valid: bool) -> None:
+    if valid:
+        assert _validate_slug(slug) == slug
+    else:
+        with pytest.raises(ValueError):
+            _validate_slug(slug)
 
 
 def test_attach_creates_record(tmp_path) -> None:

@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 import sqlite3
 import tomllib
 import warnings
@@ -177,6 +178,18 @@ class Catalog:
 			"columns": preview["columns"],
 			"rows": preview["rows"][:max_rows],
 		}
+
+
+_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _validate_slug(slug: str) -> str:
+	"""Return the slug if valid, otherwise raise ValueError."""
+	if not _SLUG_RE.match(slug):
+		raise ValueError(
+			f"Invalid slug {slug!r}: must be lowercase alphanumeric separated by hyphens"
+		)
+	return slug
 
 
 def _compute_preview(path: Path, fmt: str | None, max_rows: int = 20) -> str | None:
