@@ -307,6 +307,32 @@ def test_get_returns_fixed_dataset(tmp_path) -> None:
     assert result["status"] == "fixed"
 
 
+def test_attachments_returns_list(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    q = tmp_path / "q.pdf"
+    q.write_bytes(b"%PDF-fake")
+    cb = tmp_path / "codebook.pdf"
+    cb.write_bytes(b"%PDF-fake2")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset", attachments=[q, cb])
+
+    result = cat.attachments(row_id)
+    assert len(result) == 2
+    assert all(r["dataset_id"] == row_id for r in result)
+
+
+def test_attachments_empty_for_no_attachments(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset")
+
+    assert cat.attachments(row_id) == []
+
+
 def test_purge_removes_fixed_dataset(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     data_file = tmp_path / "sample.csv"

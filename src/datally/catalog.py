@@ -164,6 +164,20 @@ class Catalog:
 			raise KeyError(f"No fixed dataset with slug {slug!r}")
 		return dict(row)
 
+	def attachments(self, dataset_id: int) -> list[dict]:
+		"""Return attachments for a dataset."""
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT id FROM datasets WHERE id = ?", (dataset_id,)
+			).fetchone()
+		if row is None:
+			raise KeyError(f"No dataset with id {dataset_id}")
+		with self._connect() as conn:
+			rows = conn.execute(
+				"SELECT * FROM attachments WHERE dataset_id = ?", (dataset_id,)
+			).fetchall()
+		return [dict(r) for r in rows]
+
 	def purge(self, slug: str) -> None:
 		"""Delete a fixed dataset package: files, attachments, and DB records."""
 		info = self.get(slug)
