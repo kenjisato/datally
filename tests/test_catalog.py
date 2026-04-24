@@ -307,6 +307,21 @@ def test_get_returns_fixed_dataset(tmp_path) -> None:
     assert result["status"] == "fixed"
 
 
+def test_show_includes_attachments(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    questionnaire = tmp_path / "questionnaire.pdf"
+    questionnaire.write_bytes(b"%PDF-fake")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset", attachments=[questionnaire])
+
+    result = cat.show("my-dataset")
+    assert result["slug"] == "my-dataset"
+    assert len(result["attachments"]) == 1
+    assert result["attachments"][0]["dataset_id"] == row_id
+
+
 def test_get_raises_for_unknown_slug(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     cat._init_db()

@@ -164,6 +164,16 @@ class Catalog:
 			raise KeyError(f"No fixed dataset with slug {slug!r}")
 		return dict(row)
 
+	def show(self, slug: str) -> dict:
+		"""Return full metadata for a fixed dataset, including attachments."""
+		info = self.get(slug)
+		with self._connect() as conn:
+			rows = conn.execute(
+				"SELECT * FROM attachments WHERE dataset_id = ?", (info["id"],)
+			).fetchall()
+		info["attachments"] = [dict(r) for r in rows]
+		return info
+
 	def inspect(self, dataset_id: int) -> dict:
 		"""Return metadata for a dataset."""
 		with self._connect() as conn:
