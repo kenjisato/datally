@@ -189,6 +189,7 @@ class Catalog:
 		*,
 		slug: str,
 		provider: str | None = None,
+		attachments: list[str | Path] | None = None,
 	) -> int:
 		"""Fix an attached dataset: validate slug, copy file, update record."""
 		_validate_slug(slug)
@@ -205,7 +206,8 @@ class Catalog:
 			raise ValueError(f"Dataset {dataset_id} is not in 'attached' status")
 
 		source = Path(row["local_path"])
-		dest_dir = self.path / provider / slug / "data"
+		pkg_dir = self.path / provider / slug
+		dest_dir = pkg_dir / "data"
 		dest_dir.mkdir(parents=True, exist_ok=True)
 		dest = dest_dir / source.name
 		shutil.copy2(source, dest)
@@ -221,6 +223,24 @@ class Catalog:
 				""",
 				(slug, str(dest), now, provider, dataset_id),
 			)
+
+			if attachments:
+				att_dir = pkg_dir / "attachments"
+				att_dir.mkdir(parents=True, exist_ok=True)
+				for att_path in attachments:
+					att = Path(att_path).expanduser().resolve()
+					if not att.is_file():
+						raise FileNotFoundError(f"Attachment not found: {att}")
+					att_dest = att_dir / att.name
+					shutil.copy2(att, att_dest)
+					conn.execute(
+						"""
+						INSERT INTO attachments (dataset_id, path, kind)
+						VALUES (?, ?, ?)
+						""",
+						(dataset_id, str(att_dest), "other"),
+					)
+
 		return dataset_id
 
 

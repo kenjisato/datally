@@ -255,6 +255,25 @@ def test_fix_with_provider(tmp_path) -> None:
     assert dest.parent.parent == tmp_path / "catalog" / "e-Stat" / "estat-population"
 
 
+def test_fix_with_attachments(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    questionnaire = tmp_path / "questionnaire.pdf"
+    questionnaire.write_bytes(b"%PDF-fake")
+    row_id = cat.attach(data_file)
+
+    cat.fix(row_id, slug="my-dataset", attachments=[questionnaire])
+
+    with cat._connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM attachments WHERE dataset_id = ?", (row_id,)
+        ).fetchall()
+    assert len(rows) == 1
+    assert Path(rows[0]["path"]).exists()
+    assert rows[0]["kind"] == "other"
+
+
 def test_fix_rejects_invalid_slug(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     data_file = tmp_path / "sample.csv"
