@@ -221,6 +221,45 @@ def test_preview_returns_none_for_unsupported_format(tmp_path) -> None:
     assert cat.preview(row_id) is None
 
 
+def test_fix_copies_file_and_updates_record(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    cat.fix(row_id, slug="my-dataset")
+
+    info = cat.inspect(row_id)
+    assert info["status"] == "fixed"
+    assert info["slug"] == "my-dataset"
+    assert info["fixed_at"] is not None
+    # File was copied into catalog
+    dest = Path(info["local_path"])
+    assert dest.exists()
+    assert dest.parent.parent == tmp_path / "catalog" / "my-dataset"
+
+
+def test_fix_rejects_invalid_slug(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    with pytest.raises(ValueError, match="Invalid slug"):
+        cat.fix(row_id, slug="BAD SLUG")
+
+
+def test_fix_rejects_already_fixed(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="first-fix")
+
+    with pytest.raises(ValueError, match="not in 'attached' status"):
+        cat.fix(row_id, slug="second-fix")
+
+
 def test_inspect_raises_for_unknown_id(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     cat._init_db()

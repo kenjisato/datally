@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import re
+import shutil
 import sqlite3
 import tomllib
 import warnings
@@ -178,6 +179,39 @@ class Catalog:
 			"columns": preview["columns"],
 			"rows": preview["rows"][:max_rows],
 		}
+
+
+	def fix(self, dataset_id: int, *, slug: str) -> int:
+		"""Fix an attached dataset: validate slug, copy file, update record."""
+		_validate_slug(slug)
+
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT * FROM datasets WHERE id = ?", (dataset_id,)
+			).fetchone()
+
+		if row is None:
+			raise KeyError(f"No dataset with id {dataset_id}")
+		if row["status"] != "attached":
+			raise ValueError(f"Dataset {dataset_id} is not in 'attached' status")
+
+		source = Path(row["local_path"])
+		dest_dir = self.path / slug / "data"
+		dest_dir.mkdir(parents=True, exist_ok=True)
+		dest = dest_dir / source.name
+		shutil.copy2(source, dest)
+
+		now = datetime.now(timezone.utc).isoformat()
+		with self._connect() as conn:
+			conn.execute(
+				"""
+				UPDATE datasets
+				SET slug = ?, status = 'fixed', local_path = ?, fixed_at = ?
+				WHERE id = ?
+				""",
+				(slug, str(dest), now, dataset_id),
+			)
+		return dataset_id
 
 
 _SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
