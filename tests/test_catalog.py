@@ -307,6 +307,26 @@ def test_get_returns_fixed_dataset(tmp_path) -> None:
     assert result["status"] == "fixed"
 
 
+def test_list_returns_fixed_datasets(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    f1 = tmp_path / "a.csv"
+    f1.write_text("x\n1\n", encoding="utf-8")
+    f2 = tmp_path / "b.csv"
+    f2.write_text("y\n2\n", encoding="utf-8")
+    id1 = cat.attach(f1)
+    id2 = cat.attach(f2)
+    cat.fix(id1, slug="alpha")
+    cat.fix(id2, slug="beta")
+    # attach a third without fixing — should not appear
+    f3 = tmp_path / "c.csv"
+    f3.write_text("z\n3\n", encoding="utf-8")
+    cat.attach(f3)
+
+    result = cat.list()
+    slugs = [r["slug"] for r in result]
+    assert slugs == ["alpha", "beta"]
+
+
 def test_show_includes_attachments(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     data_file = tmp_path / "sample.csv"
