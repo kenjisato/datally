@@ -181,9 +181,18 @@ class Catalog:
 		}
 
 
-	def fix(self, dataset_id: int, *, slug: str) -> int:
+	_DEFAULT_PROVIDER = "_uncategorized"
+
+	def fix(
+		self,
+		dataset_id: int,
+		*,
+		slug: str,
+		provider: str | None = None,
+	) -> int:
 		"""Fix an attached dataset: validate slug, copy file, update record."""
 		_validate_slug(slug)
+		provider = provider or self._DEFAULT_PROVIDER
 
 		with self._connect() as conn:
 			row = conn.execute(
@@ -196,7 +205,7 @@ class Catalog:
 			raise ValueError(f"Dataset {dataset_id} is not in 'attached' status")
 
 		source = Path(row["local_path"])
-		dest_dir = self.path / slug / "data"
+		dest_dir = self.path / provider / slug / "data"
 		dest_dir.mkdir(parents=True, exist_ok=True)
 		dest = dest_dir / source.name
 		shutil.copy2(source, dest)
@@ -206,10 +215,11 @@ class Catalog:
 			conn.execute(
 				"""
 				UPDATE datasets
-				SET slug = ?, status = 'fixed', local_path = ?, fixed_at = ?
+				SET slug = ?, status = 'fixed', local_path = ?, fixed_at = ?,
+				    provider = ?
 				WHERE id = ?
 				""",
-				(slug, str(dest), now, dataset_id),
+				(slug, str(dest), now, provider, dataset_id),
 			)
 		return dataset_id
 

@@ -236,7 +236,23 @@ def test_fix_copies_file_and_updates_record(tmp_path) -> None:
     # File was copied into catalog
     dest = Path(info["local_path"])
     assert dest.exists()
-    assert dest.parent.parent == tmp_path / "catalog" / "my-dataset"
+    assert dest.parent.parent == tmp_path / "catalog" / "_uncategorized" / "my-dataset"
+    assert info["provider"] == "_uncategorized"
+
+
+def test_fix_with_provider(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    cat.fix(row_id, slug="estat-population", provider="e-Stat")
+
+    info = cat.inspect(row_id)
+    assert info["provider"] == "e-Stat"
+    dest = Path(info["local_path"])
+    assert dest.exists()
+    assert dest.parent.parent == tmp_path / "catalog" / "e-Stat" / "estat-population"
 
 
 def test_fix_rejects_invalid_slug(tmp_path) -> None:
