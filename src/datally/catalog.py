@@ -164,6 +164,21 @@ class Catalog:
 			raise KeyError(f"No fixed dataset with slug {slug!r}")
 		return dict(row)
 
+	def purge(self, slug: str) -> None:
+		"""Delete a fixed dataset package: files, attachments, and DB records."""
+		info = self.get(slug)
+		dataset_id = info["id"]
+		provider = info["provider"] or self._DEFAULT_PROVIDER
+
+		# Remove package directory
+		pkg_dir = self.path / provider / slug
+		if pkg_dir.exists():
+			shutil.rmtree(pkg_dir)
+
+		with self._connect() as conn:
+			conn.execute("DELETE FROM attachments WHERE dataset_id = ?", (dataset_id,))
+			conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
+
 	def drop(self, dataset_id: int, *, delete_file: bool = False) -> None:
 		"""Remove an attached dataset record. Optionally delete the source file."""
 		with self._connect() as conn:

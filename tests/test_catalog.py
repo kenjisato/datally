@@ -307,6 +307,27 @@ def test_get_returns_fixed_dataset(tmp_path) -> None:
     assert result["status"] == "fixed"
 
 
+def test_purge_removes_fixed_dataset(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    questionnaire = tmp_path / "q.pdf"
+    questionnaire.write_bytes(b"%PDF-fake")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset", provider="test-provider", attachments=[questionnaire])
+
+    # Verify package dir exists before purge
+    assert (tmp_path / "catalog" / "test-provider" / "my-dataset").exists()
+
+    cat.purge("my-dataset")
+
+    # DB records gone
+    with pytest.raises(KeyError):
+        cat.get("my-dataset")
+    # Package dir gone
+    assert not (tmp_path / "catalog" / "test-provider" / "my-dataset").exists()
+
+
 def test_drop_removes_attached_record(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     data_file = tmp_path / "sample.csv"
