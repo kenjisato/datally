@@ -295,6 +295,25 @@ def test_fix_rejects_already_fixed(tmp_path) -> None:
         cat.fix(row_id, slug="second-fix")
 
 
+def test_get_returns_fixed_dataset(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset")
+
+    result = cat.get("my-dataset")
+    assert result["slug"] == "my-dataset"
+    assert result["status"] == "fixed"
+
+
+def test_get_raises_for_unknown_slug(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    cat._init_db()
+    with pytest.raises(KeyError, match="No fixed dataset"):
+        cat.get("nonexistent")
+
+
 def test_inspect_raises_for_unknown_id(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     cat._init_db()

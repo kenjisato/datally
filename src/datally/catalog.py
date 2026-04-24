@@ -153,6 +153,17 @@ class Catalog:
 			)
 			return cur.lastrowid  # type: ignore[return-value]
 
+	def get(self, slug: str) -> dict:
+		"""Return metadata for a fixed dataset by slug."""
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT * FROM datasets WHERE slug = ? AND status = 'fixed'",
+				(slug,),
+			).fetchone()
+		if row is None:
+			raise KeyError(f"No fixed dataset with slug {slug!r}")
+		return dict(row)
+
 	def inspect(self, dataset_id: int) -> dict:
 		"""Return metadata for a dataset."""
 		with self._connect() as conn:
