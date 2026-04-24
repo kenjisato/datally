@@ -307,6 +307,40 @@ def test_get_returns_fixed_dataset(tmp_path) -> None:
     assert result["status"] == "fixed"
 
 
+def test_drop_removes_attached_record(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    cat.drop(row_id)
+
+    with pytest.raises(KeyError):
+        cat.inspect(row_id)
+
+
+def test_drop_with_delete_file(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+
+    cat.drop(row_id, delete_file=True)
+
+    assert not data_file.exists()
+
+
+def test_drop_rejects_fixed_dataset(tmp_path) -> None:
+    cat = Catalog(path=tmp_path / "catalog")
+    data_file = tmp_path / "sample.csv"
+    data_file.write_text("a,b\n1,2\n", encoding="utf-8")
+    row_id = cat.attach(data_file)
+    cat.fix(row_id, slug="my-dataset")
+
+    with pytest.raises(ValueError, match="use purge"):
+        cat.drop(row_id)
+
+
 def test_list_returns_fixed_datasets(tmp_path) -> None:
     cat = Catalog(path=tmp_path / "catalog")
     f1 = tmp_path / "a.csv"

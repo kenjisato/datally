@@ -164,6 +164,26 @@ class Catalog:
 			raise KeyError(f"No fixed dataset with slug {slug!r}")
 		return dict(row)
 
+	def drop(self, dataset_id: int, *, delete_file: bool = False) -> None:
+		"""Remove an attached dataset record. Optionally delete the source file."""
+		with self._connect() as conn:
+			row = conn.execute(
+				"SELECT * FROM datasets WHERE id = ?", (dataset_id,)
+			).fetchone()
+
+		if row is None:
+			raise KeyError(f"No dataset with id {dataset_id}")
+		if row["status"] != "attached":
+			raise ValueError(f"Dataset {dataset_id} is not in 'attached' status; use purge for fixed datasets")
+
+		if delete_file:
+			p = Path(row["local_path"])
+			if p.exists():
+				p.unlink()
+
+		with self._connect() as conn:
+			conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
+
 	def list(self) -> list[dict]:
 		"""Return all fixed datasets."""
 		with self._connect() as conn:
