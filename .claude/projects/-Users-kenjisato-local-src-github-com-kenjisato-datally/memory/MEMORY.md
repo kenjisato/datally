@@ -1,0 +1,1 @@
+- [Install instructions](feedback_install_instructions.md) — docs should use pip, not uv; uv is for dev only
